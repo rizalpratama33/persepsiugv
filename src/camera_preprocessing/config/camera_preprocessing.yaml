@@ -1,0 +1,8 @@
+# Parameter node camera_preprocessing (IQA + Adaptive Preprocessing).
+# "/**/camera_preprocessing" berlaku di namespace kamera mana pun (cam1, cam2, ...).
+# camera_id diisi launch dari namespace.
+/**/camera_preprocessing:
+  ros__parameters:
+    # "frame" = IQA + preprocessing seluruh frame (dipakai di pipeline);
+    # "crop"  = ambang/operasi tingkat crop.
+    preprocessing_level: "frame"

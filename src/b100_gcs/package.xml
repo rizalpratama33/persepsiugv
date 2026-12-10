@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>b100_gcs</name>
+  <version>0.0.1</version>
+  <description>
+    Dashboard Ground Control Station (PySide6) untuk UGV B100. Menerima video RTP
+    H.264/H.265 (overlay deteksi sudah burned-in di UGV) dari maksimal empat kamera,
+    beserta data objek, peta lokal (zlib), dan status UGV lewat protokol UDP B1GC dari
+    b100_gcs_gateway. Tidak melakukan deteksi ulang dan tidak memakai DDS.
+  </description>
+  <maintainer email="beliau@example.com">beliau</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>python3-gi</exec_depend>
+  <exec_depend>gstreamer1.0-plugins-base</exec_depend>
+  <exec_depend>gstreamer1.0-plugins-good</exec_depend>
+  <!-- Decoder: gstreamer1.0-libav (avdec_h264/avdec_h265) atau nvcodec di
+       gstreamer1.0-plugins-bad (nvh264dec/nvh265dec, juga h264parse/h265parse). -->
+  <exec_depend>gstreamer1.0-plugins-bad</exec_depend>
+  <exec_depend>gstreamer1.0-libav</exec_depend>
+  <!-- PySide6 tidak ada di apt Ubuntu 24.04 / rosdep: pasang PySide6-Essentials dengan
+       pip (perintah lengkap di README.md). Qt 6.5+ juga butuh paket apt libxcb-cursor0
+       untuk jendela X11. -->
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

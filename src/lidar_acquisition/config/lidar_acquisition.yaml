@@ -1,0 +1,39 @@
+# Parameter node lidar_acquisition (PointCloud2 driver -> point cloud kanonik XYZI).
+# "/**/lidar_acquisition" berlaku di namespace mana pun.
+/**/lidar_acquisition:
+  ros__parameters:
+    # PointCloud2 dari driver. Dipakai saat launch driver:=none (rosbag / driver lain);
+    # dengan driver:=vlp32c atau vlp32c_packets, launch menyambungkan keluaran
+    # velodyne_transform_node ke sini (override menjadi /lidar/driver/points).
+    input_topic: "/lidar/driver/points"
+    # velodyne_transform_node menerbitkan dengan QoS RELIABLE. RELIABLE dipakai karena
+    # cloud VLP-32C ~1.4 MB/scan: dengan BEST_EFFORT fragmen yang hilang tidak dikirim
+    # ulang sehingga scan utuh ikut hilang. Ganti "best_effort" hanya untuk driver yang
+    # menerbitkan BEST_EFFORT (subscriber RELIABLE tidak tersambung ke publisher itu).
+    input_qos_reliability: "reliable"
+    input_qos_depth: 2
+
+    # Point cloud kanonik: x, y, z, intensity FLOAT32 (16 byte/titik), QoS RELIABLE.
+    # Masukan lidar_preprocessing.
+    output_topic: "/lidar/points_raw"
+    output_qos_depth: 2
+
+    # frame_id keluaran; harus sama dengan child LiDAR di pohon TF
+    # (b100_spatial_estimation/config/sensor_extrinsics.yaml: base_link -> lidar_link).
+    # "" = pakai frame_id dari driver apa adanya.
+    frame_id: "lidar_link"
+
+    # Nama field intensitas di pesan driver (velodyne_pointcloud: "intensity").
+    # Field wajib ada; bila tidak ada, pesan dibuang dengan peringatan.
+    intensity_field: "intensity"
+    # Pengali intensitas. VLP-32C memberi reflektivitas terkalibrasi 0..255
+    # (0..100 permukaan difus, 101..255 retroreflektor); 1/255 -> 0..1, skala yang sama
+    # dengan data acuan Patchwork++ (KITTI), sehingga ground.rnr_intensity_thr = 0.2 di
+    # lidar_preprocessing.yaml berarti reflektivitas < 51. 1.0 = nilai driver apa adanya.
+    intensity_scale: 0.00392156862745098
+
+    # Peringatan bila |waktu terima - stamp| melebihi nilai ini (detik): tanda jam
+    # driver/PTP tidak sinkron dengan jam komputer (stamp tidak pernah diubah).
+    max_stamp_age_s: 0.5
+
+    stats_period_s: 10.0

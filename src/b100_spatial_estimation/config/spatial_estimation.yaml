@@ -1,0 +1,61 @@
+# Parameter node object_spatial_estimation (Frustum-Based Point Selection).
+# "/**/object_spatial_estimation" berlaku di namespace mana pun.
+/**/object_spatial_estimation:
+  ros__parameters:
+    # Frame keluaran (REP-103): X depan, Y kiri, Z atas. Origin = referensi mekanis UGV.
+    base_frame: "base_link"
+
+    # Kamera yang diproses; {camera} di nama topic diganti dengan tiap nilai.
+    cameras: ["cam1"]
+    detections_topic: "/{camera}/detections"     # b100_interfaces/DetectionArray
+    camera_info_topic: "/{camera}/camera_info"   # sensor_msgs/CameraInfo (nilai terakhir)
+
+    # Point cloud dari modul LiDAR Processing. frame_id-nya harus ada di pohon TF
+    # (lihat sensor_extrinsics.yaml). Reliability harus cocok dengan publisher:
+    # subscriber "reliable" TIDAK tersambung ke publisher "best_effort".
+    lidar_topic: "/lidar/points"
+    lidar_qos_reliability: "reliable"            # "reliable" | "best_effort"
+    lidar_qos_depth: 2
+
+    # ApproximateTimeSynchronizer per kamera: [detections, lidar].
+    # Satu SpatialObjectArray per pasangan yang stamp-nya berselisih < sync_slop_s.
+    # CATATAN: stamp usb_cam saat ini meleset 200-760 ms dari waktu sebenarnya,
+    # sehingga sinkronisasi dengan LiDAR BELUM terverifikasi. Lihat log statistik
+    # (dt deteksi-cloud) untuk memeriksanya.
+    sync_slop_s: 0.05
+    sync_queue_size: 10
+
+    # Lookup TF selalu di stamp data (tidak pernah TF terbaru). Timeout hanya berarti
+    # untuk TF dinamis (/tf); TF statis (/tf_static) langsung tersedia di semua waktu.
+    tf_timeout_s: 0.05
+
+    output_topic: "/perception/spatial_objects"  # b100_interfaces/SpatialObjectArray
+
+    # Visualisasi RViz: hanya objek STATUS_VALID; dikirim bila ada subscriber.
+    publish_markers: true
+    markers_topic: "/perception/spatial_objects/markers"
+    marker_lifetime_s: 0.5
+
+    # Debug: titik hasil select_points_in_frustum (optical frame kamera).
+    publish_frustum_points: false
+    frustum_points_topic: "/perception/frustum_points"
+
+    stats_period_s: 10.0
+
+    # Parameter algoritma baseline: setiap blok diteruskan sebagai dict ke tahapnya
+    # (params['frustum'], params['selection'], params['distance']).
+    # Kunci yang tidak dikenal ditolak (objek PROCESSING_FAILED + log), agar salah
+    # ketik tidak diam-diam memakai default. Nilai di bawah = default di kode; nilai
+    # ini titik awal yang BELUM dituning (perlu uji pada rosbag dengan jarak acuan).
+    # Tulis angka desimal dengan titik (0.5, 80.0), bilangan bulat tanpa titik (3).
+    frustum:
+      bbox_shrink_x: 0.10      # fraksi lebar bbox dibuang di kiri DAN kanan [0, 0.5)
+      bbox_shrink_y: 0.05      # fraksi tinggi bbox dibuang di atas DAN bawah [0, 0.5)
+      min_depth_m: 0.5         # bidang dekat frustum (Z optical), m
+      max_depth_m: 80.0        # bidang jauh frustum (Z optical), m
+      image_rectified: false   # true hanya bila deteksi dari gambar terektifikasi (pakai P)
+    # selection: tidak ada parameter (seleksi murni geometris).
+    distance:
+      cluster_gap_m: 0.5           # celah jarak (m) yang memisahkan dua klaster
+      min_cluster_points: 3        # anggota minimum klaster; kurang -> NO_LIDAR_POINTS
+      cluster_selection: "nearest"  # "nearest" (terdekat) | "largest" (terbanyak)

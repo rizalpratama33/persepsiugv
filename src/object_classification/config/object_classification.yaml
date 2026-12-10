@@ -1,0 +1,52 @@
+# Parameter object_classification (deteksi person + klasifikasi soldier/civilian).
+# Logika dari DetectCivilianSoldier.py (object_classification/soldier_civilian.py).
+# "/**/object_classification" berlaku di semua namespace kamera (cam1, cam2, ...).
+/**/object_classification:
+  ros__parameters:
+    camera_id: "cam1"
+
+    # Path model (~ diperluas otomatis). Disalin dari ~/Downloads.
+    classifier: "~/b100_models/best.pt"          # kelas: person -> civilian, soldier
+    detector: ["~/b100_models/yolo26m.pt"]       # detektor person COCO (kelas 0)
+    # Jangan tambahkan bobot yang belum ada di disk (mis. "yolo11m.pt"):
+    # ultralytics akan mencoba mengunduhnya dari internet.
+
+    # Tahap 4 - deteksi person
+    person_conf: 0.25
+    # SAHI dimatikan: pada gambar 640x480 dengan tile 640 hanya ada 1 tile, jadi
+    # SAHI = 2x inferensi tanpa manfaat. Aktifkan bila resolusi kamera dinaikkan
+    # (mis. 1920x1080) untuk orang jauh/kecil. (Default skrip: SAHI aktif.)
+    use_sahi: false
+    slice_size: 640
+    overlap: 0.2
+    imgsz: 1280            # resolusi inferensi tanpa SAHI (besar = orang jauh terlihat)
+
+    # Tahap 5/6 - crop & klasifikasi best.pt
+    cls_conf: 0.2
+    cls_imgsz: 320
+    pad: 0.15              # padding crop (rasio) agar konteks (seragam dll.) ikut
+    tta: false
+    preproc_crop: true     # IQA + preprocessing adaptif tingkat crop
+    # Crop lebih besar dari ini diperkecil sebelum preprocessing crop (best.pt toh
+    # memakai input cls_imgsz). Tanpa ini, denoise NL-means pada crop orang dekat
+    # (mis. 480x400) memakan >500 ms/frame. 0 = matikan.
+    max_crop_side: 320
+    # Kotak dengan skor detektor person < ambang ini tidak diterbitkan/digambar.
+    # 0 = matikan. (Uji di scene lab: 0.4 hampir tidak mengurangi false positive.)
+    min_coarse_score: 0.0
+
+    # Tahap 7 - stabilisasi video (ByteTrack + voting)
+    frame_rate: 25         # samakan dengan rate image_proc yang sebenarnya
+    track_buffer: 60
+    min_votes: 3
+    vote_alpha: 0.3
+    cls_every: 1
+
+    fp16: true             # inferensi FP16 di GPU; false = FP32 seperti skrip asli
+    publish_image: true    # terbitkan image_detections (anotasi, bgr8 mentah)
+    # image_detections/compressed (JPEG ~50 KB): pakai ini di rqt_image_view.
+    # rqt_image_view subscribe BEST_EFFORT; gambar mentah ~900 KB banyak hilang
+    # (terukur ~4 dari 28 fps sampai), JPEG tidak.
+    publish_compressed: true
+    jpeg_quality: 80
+    stats_period_s: 10.0

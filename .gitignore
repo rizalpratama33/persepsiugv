@@ -1,0 +1,26 @@
+# Hasil colcon (dibangun ulang dengan colcon build)
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Arsip salinan/backup (bukan source)
+*.zip
+*.tar.gz
+
+# usb_cam = clone upstream ros-drivers/usb_cam + 1 patch; diambil lewat
+# persepsiugv.repos dan patches/usb_cam/ (lihat README.md)
+src/usb_cam/
+
+# Bobot model (besar; disimpan di ~/b100_models, di luar repo)
+*.pt
+*.onnx
+*.engine
+
+# Rekaman
+*.db3
+*.mcap

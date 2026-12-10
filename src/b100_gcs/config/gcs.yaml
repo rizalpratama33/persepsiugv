@@ -1,0 +1,50 @@
+# Konfigurasi dashboard GCS (b100_gcs). Port dan codec HARUS sama dengan
+# b100_gcs_gateway/config/gcs_link.yaml di UGV. Kunci yang tidak dikenal DITOLAK.
+# Firewall laptop GCS harus mengizinkan UDP masuk di data_port dan port kamera.
+
+network:
+  bind_address: "0.0.0.0"          # terima di semua antarmuka; atau IP antarmuka link UGV
+  data_port: 5610                  # objek, peta, status, info stream
+  recv_buffer_bytes: 4194304
+  reassembly_timeout_s: 0.5        # pesan terfragmentasi yang tidak lengkap dibuang
+
+video:
+  decoder: "auto"                  # auto (nvcodec lalu libav) | nvcodec | libav
+  jitter_latency_ms: 50            # buffer RTP; kecil = latensi rendah, lebih peka jitter
+  frame_timeout_s: 2.0             # tanpa frame selama ini -> "TIDAK ADA SINYAL"
+  restart_backoff_s: 2.0
+
+cameras:
+  - {camera_id: "cam1", port: 5600, codec: "h264"}
+  - {camera_id: "cam2", port: 5601, codec: "h264"}
+  - {camera_id: "cam3", port: 5602, codec: "h264"}
+  - {camera_id: "cam4", port: 5603, codec: "h264"}
+
+timeouts:                          # berdasarkan waktu terima di laptop (jam tidak disinkronkan)
+  link_s: 3.0                      # tidak ada data sama sekali -> koneksi terputus
+  perception_s: 1.0                # objek dikirim 5 Hz
+  map_s: 2.0
+  status_s: 3.0                    # status dikirim 1 Hz
+  stream_info_s: 3.0
+  obstacle_s: 1.0                  # status rintangan dikirim 5 Hz
+
+display:
+  window_title: "B100 Ground Control Station"
+  default_camera: "cam1"
+  map_range_m: 20.0                # jangkauan awal peta (radius); gulir mouse untuk zoom
+  # false = peta 2D hanya posisi objek; occupancy grid tidak digambar dan tidak diperingatkan
+  # (sementara, 2026-12-10; UGV juga tidak mengirimnya: perception.map_topic "" di gcs_link.yaml)
+  occupancy_grid: false
+  battery_warn_percent: 20.0
+  packet_loss_warn_percent: 5.0
+  ui_refresh_hz: 10.0
+
+# Log data (panel bawah): objek terdeteksi dan rintangan di depan UGV, dicatat sebagai
+# peristiwa (bukan setiap pesan). Rintangan HANYA ditampilkan di log ini.
+logging:
+  csv_dir: "~/b100_gcs_logs"       # file CSV per sesi di laptop; "" = tidak ditulis ke file
+  max_rows: 500                    # baris di layar (file CSV tetap lengkap)
+  object_confirm_s: 1.0            # objek "uncertain" dicatat setelah terlihat selama ini
+  object_lost_s: 2.0               # objek tidak terlihat selama ini -> "hilang"
+  obstacle_step_m: 1.0             # catat perubahan jarak rintangan >= ini
+  obstacle_clear_s: 1.0            # rintangan dicatat hilang setelah bersih selama ini

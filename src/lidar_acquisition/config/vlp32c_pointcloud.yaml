@@ -1,0 +1,16 @@
+# Konversi paket -> PointCloud2: velodyne_transform_node (paket velodyne_pointcloud).
+# Keluaran: field x, y, z, intensity (float32, 0..255), ring (uint16), time (float32),
+# di frame_id paket (lidar_link). Nilai = VLP32C-velodyne_transform_node-params.yaml upstream.
+# File kalibrasi diisi launch (argumen calibration_file, default VeloView-VLP-32C.yaml
+# bawaan velodyne_pointcloud).
+/**/velodyne_transform_node:
+  ros__parameters:
+    model: "32C"
+    min_range: 0.9             # m, jarak 3D minimum (titik lebih dekat dibuang driver)
+    max_range: 200.0           # m, jangkauan nominal VLP-32C
+    view_direction: 0.0
+    fixed_frame: ""            # kosong: tanpa kompensasi gerak di driver
+    target_frame: ""           # kosong: cloud tetap di frame sensor (lidar_link)
+    # true: cloud terorganisasi (baris = ring), titik tanpa pantulan = NaN; NaN dibuang
+    # di lidar_preprocessing (tahap ROI).
+    organize_cloud: true

@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>object_classification</name>
+  <version>0.0.0</version>
+  <description>
+    Tahap deteksi + klasifikasi objek: deteksi person (YOLO, opsional SAHI) + ByteTrack +
+    klasifikasi soldier/civilian (best.pt) + voting per ID.
+    image_proc + quality -> detections (b100_interfaces/DetectionArray).
+  </description>
+  <maintainer email="beliau@todo.todo">beliau</maintainer>
+  <license>TODO: License declaration</license>
+
+  <depend>rclpy</depend>
+  <depend>sensor_msgs</depend>
+  <depend>cv_bridge</depend>
+  <depend>b100_interfaces</depend>
+  <depend>camera_preprocessing</depend>
+
+  <exec_depend>message_filters</exec_depend>
+  <exec_depend>python3-numpy</exec_depend>
+  <exec_depend>python3-opencv</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+  <!-- torch, ultralytics, sahi, lap dipasang lewat pip -->
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

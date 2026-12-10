@@ -1,0 +1,114 @@
+# Parameter node lidar_preprocessing (ROI -> Patchwork++ -> ROR opsional).
+# "/**/lidar_preprocessing" berlaku di namespace mana pun.
+# Kunci yang tidak dikenal DITOLAK saat start (node berhenti dengan pesan), agar salah
+# ketik tidak diam-diam memakai default. Tulis angka desimal dengan titik (0.5, 80.0),
+# bilangan bulat tanpa titik (3). Nilai di bawah = default di kode; BELUM dituning
+# (perlu uji pada rosbag LiDAR UGV yang sebenarnya).
+/**/lidar_preprocessing:
+  ros__parameters:
+    # Masukan: point cloud XYZI dari lidar_acquisition. Boleh juga langsung dari
+    # driver/rosbag asal punya field x, y, z, dan intensity_field.
+    input_topic: "/lidar/points_raw"
+    input_qos_reliability: "reliable"     # "reliable" | "best_effort" (samakan publisher)
+    input_qos_depth: 2
+    intensity_field: "intensity"
+
+    # Keluaran utama: point cloud 3D NON-GROUND (x, y, z, intensity FLOAT32), frame_id
+    # dan stamp sama dengan masukan, QoS RELIABLE. "/lidar/points" = lidar_topic yang
+    # sudah dipakai b100_spatial_estimation, sehingga Object Spatial Estimation langsung
+    # tersambung. Obstacle Detection subscribe topic yang sama.
+    output_topic: "/lidar/points"
+    output_qos_depth: 2
+
+    # Frame bodi UGV (REP-103: X depan, Y kiri, Z atas). Dipakai untuk self-filter dan
+    # untuk meratakan cloud sebelum Patchwork++ (base_link dianggap sejajar tanah).
+    # Butuh TF base_frame <- frame cloud (ekstrinsik LiDAR, mis. dari
+    # b100_spatial_estimation/config/sensor_extrinsics.yaml). Bila TF tidak ada, scan
+    # dibuang dengan peringatan. "" = tanpa TF: kotak self-filter diartikan di frame
+    # LiDAR dan LiDAR dianggap terpasang datar.
+    base_frame: "base_link"
+    tf_timeout_s: 0.05
+
+    # Debug RViz (diterbitkan hanya bila ada subscriber), frame LiDAR.
+    publish_debug_clouds: false
+    roi_debug_topic: "/lidar/debug/roi"         # lolos tahap 1 (sebelum ground removal)
+    ground_debug_topic: "/lidar/debug/ground"   # titik yang dilabeli ground
+
+    stats_period_s: 10.0
+
+    # ---------------------------------------------------------------- Tahap 1: ROI
+    # NaN/Inf selalu dibuang. Jarak = jarak HORIZONTAL dari LiDAR (sumbu base_link).
+    # min_range_m / max_range_m juga menjadi min_range / max_range Patchwork++, karena
+    # Patchwork++ otomatis melabeli titik di luar rentang itu sebagai non-ground.
+    roi:
+      min_range_m: 0.3           # simpan r > min_range_m
+      max_range_m: 80.0          # simpan r <= max_range_m
+      # Batas tinggi terhadap bidang tanah datar di bawah LiDAR:
+      # h = z_level + ground.sensor_height_m. Matikan di medan miring (tanjakan jauh
+      # dapat terpotong).
+      use_height_limits: false
+      min_height_m: -1.0
+      max_height_m: 4.0
+
+    # Kotak bodi UGV di base_frame (m). Titik di dalam kotak (+ margin_m tiap sisi)
+    # dibuang. x_max_m = jarak base_link ke ujung depan UGV, x_min_m = ke ujung belakang
+    # (negatif), y = kiri (+) / kanan (-), z = bawah / atas (termasuk tiang sensor).
+    self_filter:
+      enabled: true
+      placeholder: true          # true = dimensi BELUM hasil ukur (peringatan saat start)
+      x_min_m: -0.6
+      x_max_m: 0.6
+      y_min_m: -0.45
+      y_max_m: 0.45
+      z_min_m: -0.5
+      z_max_m: 1.2
+      margin_m: 0.05
+
+    # ---------------------------------------------------------------- Tahap 2: Patchwork++
+    # Nama parameter mengikuti Patchwork++ (huruf kecil); nilai = default upstream
+    # kecuali sensor_height_m. min_range / max_range diambil dari blok roi.
+    # Default upstream dituning untuk HDL-64E (KITTI); untuk VLP-32C (32 balok, rapat di
+    # sekitar horizon, jarang di bawah) tuning num_min_pts / zona CZM pada rosbag UGV.
+    ground:
+      # Kalibrasi sensor: tinggi pusat optik LiDAR di atas tanah (m), diukur di UGV.
+      # Tidak diturunkan dari TF karena origin base_link belum tentu di permukaan tanah.
+      # VLP-32C: balok terbawah -25 deg, sehingga tanah baru terlihat mulai jarak
+      # horizontal ~ sensor_height / tan(25 deg) = 2.1 x sensor_height.
+      sensor_height_m: 1.0
+      sensor_height_placeholder: true  # true = BELUM hasil ukur (peringatan saat start)
+      num_iter: 3                # iterasi PCA estimasi bidang per patch
+      num_lpr: 20                # jumlah maks titik terendah (lowest point representative)
+      num_min_pts: 10            # titik minimum agar patch diestimasi sebagai tanah
+      th_seeds: 0.125            # m, ambang seed tanah dari LPR
+      th_dist: 0.125             # m, ketebalan tanah (jarak titik ke bidang)
+      th_seeds_v: 0.25           # m, ambang seed struktur vertikal (R-VPF)
+      th_dist_v: 0.1             # m, ketebalan struktur vertikal (R-VPF)
+      uprightness_thr: 0.707     # ambang komponen Z normal bidang (cos 45 deg)
+      adaptive_seed_selection_margin: -1.2
+      enable_rvpf: true          # Region-wise Vertical Plane Fitting
+      enable_tgr: true           # Temporal Ground Revert
+      # RNR (Reflected Noise Removal): pantulan palsu di bawah tanah. Ambang intensitas
+      # mengikuti skala intensitas MASUKAN: lidar_acquisition menskalakan reflektivitas
+      # VLP-32C 0..255 menjadi 0..1 (intensity_scale 1/255), sehingga 0.2 = reflektivitas
+      # < 51, sama dengan arti default upstream (intensitas KITTI 0..1).
+      enable_rnr: true
+      rnr_ver_angle_thr: -15.0   # derajat
+      rnr_intensity_thr: 0.2
+      # Patchwork++ melabeli titik RNR sebagai non-ground; true = buang dari keluaran
+      # (derau, bukan rintangan).
+      remove_rnr_noise: true
+      # Concentric Zone Model: tepat 4 zona.
+      num_sectors_each_zone: [16, 32, 54, 32]
+      num_rings_each_zone: [2, 4, 4, 4]
+      max_flatness_storage: 1000
+      max_elevation_storage: 1000
+      verbose: false
+
+    # ---------------------------------------------------------------- Tahap 3: ROR (opsional)
+    # Simpan titik non-ground yang punya >= min_neighbors titik lain dalam radius_m.
+    # Objek jauh yang jarang terkena titik dapat ikut terbuang; sesuaikan dengan
+    # resolusi sensor sebelum diaktifkan.
+    outlier:
+      enabled: false
+      radius_m: 0.5
+      min_neighbors: 3

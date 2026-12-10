@@ -1,0 +1,35 @@
+# Ekstrinsik sensor = transformasi STATIS (dudukan kaku), diterbitkan ke /tf_static oleh
+# static_transform_publisher (spatial_estimation.launch.py, publish_static_tf:=true).
+# Jangan terbitkan transformasi ini di /tf.
+#
+# base_link (REP-103): X depan, Y kiri, Z atas. Origin mengikuti referensi mekanis UGV
+# yang disepakati.
+# xyz: meter, posisi child di frame parent.
+# rpy: radian, roll/pitch/yaw child terhadap parent (sumbu tetap X, Y, Z).
+# placeholder: true = nilai BELUM hasil ukur (launch mencatat peringatan).
+#
+# Matikan publish_static_tf bila URDF/robot_state_publisher atau driver sensor sudah
+# menerbitkan frame yang sama (dua parent untuk satu frame merusak pohon TF).
+transforms:
+  # Dudukan kamera 1 terhadap base_link (frame tubuh kamera: X depan, Y kiri, Z atas).
+  - parent: base_link
+    child: cam1_link
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+    placeholder: true
+
+  # Rotasi tetap tubuh kamera -> optical frame (Z depan, X kanan, Y bawah), konvensi
+  # REP-103. Bukan hasil ukur; jangan diubah. Nama child harus sama dengan frame_id
+  # gambar/deteksi (usb_cam: cam1_optical_frame).
+  - parent: cam1_link
+    child: cam1_optical_frame
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [-1.5707963267948966, 0.0, -1.5707963267948966]
+    placeholder: false
+
+  # Dudukan LiDAR terhadap base_link. Nama child harus sama dengan frame_id PointCloud2.
+  - parent: base_link
+    child: lidar_link
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+    placeholder: true

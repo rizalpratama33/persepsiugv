@@ -1,0 +1,57 @@
+# Parameter usb_cam untuk kamera /cam1: "Web Camera" generik (USB 32e6:9221).
+# Untuk kamera LUMINOUS C50 (USB 1d6c:0103) pakai cam1_usb_cam.yaml.
+#
+# Pemakaian:
+#   ros2 launch b100_bringup cam1_pipeline.launch.py \
+#       camera_params:=$(ros2 pkg prefix b100_camera)/share/b100_camera/config/cam1_usb_cam_webcam_32e6_9221.yaml
+#
+# Beda dengan C50 (diukur 2026-12-06, v4l2-ctl --list-formats-ext / --list-ctrls):
+#   * MJPEG kamera ini 4:2:2 (SOF: Y H=2 V=1) -> av_device_format "YUV422P".
+#     Config C50 (YUV420P) pada kamera ini membuat usb_cam segfault / warna rusak.
+#   * Rentang kontrol berbeda. Nilai C50 (128) melampaui rentang kamera ini dan
+#     terpotong ke MAKSIMUM (brightness 127, contrast 63, saturation 128,
+#     sharpness 31): gambar pucat, warna pecah setelah preprocessing (IQA 0.67;
+#     orang terdeteksi 45/467 frame). Dengan nilai default di bawah: IQA 1.00,
+#     598/598 frame.
+#   * Nilai kontrol tetap tersimpan di kamera sampai dicabut, jadi config yang salah
+#     ikut memengaruhi jalan berikutnya bila kontrol diisi -1.
+#
+# Format yang didukung kamera:
+#   MJPG : 1920x1080, 1280x720, 800x600, 640x480, 640x360, semua 30 fps
+#   YUYV : 640x480 @ 30 fps; 800x600 @ 20; 1280x720 @ 10; 1920x1080 @ 5
+#
+# Key "/**" agar file ini cocok dengan node apa pun, termasuk di namespace /cam1.
+/**:
+  ros__parameters:
+    # /dev/video0 = node capture; /dev/video1 = node metadata (tanpa format).
+    # usb_cam 0.8.1 TIDAK bisa memakai /dev/v4l/by-id/... (lihat cam1_usb_cam.yaml).
+    video_device: "/dev/video0"
+    pixel_format: "mjpeg2rgb"
+    av_device_format: "YUV422P"   # MJPEG 4:2:2
+    image_width: 640
+    image_height: 480
+    framerate: 30.0
+    io_method: "mmap"
+
+    camera_name: "cam1"
+    frame_id: "cam1_optical_frame"
+    # Kosong = file:///home/<user>/.ros/camera_info/cam1.yaml.
+    # Kalibrasi tiap kamera berbeda: jangan pakai kalibrasi C50 untuk kamera ini.
+    camera_info_url: ""
+
+    # Nilai default pabrik kamera ini (v4l2-ctl --list-ctrls). -1 = biarkan nilai aktif.
+    brightness: 0      # -128..127
+    contrast: 32       # 0..63
+    saturation: 52     # 0..128
+    sharpness: 4       # 0..31
+    gain: -1           # 0..63 (default 32)
+
+    # Tiga opsi ini hanya mencetak "unknown control" pada usb_cam 0.8.1 (nama kontrol
+    # lama); kamera ini sudah default auto white balance dan auto exposure
+    # (aperture priority).
+    auto_white_balance: true
+    white_balance: 4000
+    autoexposure: true
+    exposure: 100
+    autofocus: false
+    focus: -1

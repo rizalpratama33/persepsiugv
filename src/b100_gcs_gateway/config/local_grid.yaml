@@ -1,0 +1,21 @@
+# Node local_grid (BASELINE peta lokal per scan; lihat b100_gcs_gateway/local_grid.py).
+# Ganti dengan modul mapping sebenarnya cukup dengan menerbitkan nav_msgs/OccupancyGrid
+# di perception.map_topic (gcs_link.yaml) dan menjalankan launch dengan local_grid:=false.
+/**/local_grid:
+  ros__parameters:
+    input_topic: "/lidar/points"          # non-ground dari lidar_preprocessing
+    input_qos_reliability: "reliable"
+    input_qos_depth: 2
+    output_topic: "/perception/local_map"
+    base_frame: "base_link"
+    tf_timeout_s: 0.05
+    rate_hz: 5.0
+    resolution_m: 0.2
+    size_m: 40.0                 # sisi grid persegi; UGV di tengah (+-20 m)
+    min_z_m: -10.0               # filter tinggi di base_link (default lebar = tanpa filter)
+    max_z_m: 10.0
+    min_range_m: 0.5
+    max_range_m: 0.0             # 0 = sampai tepi grid
+    min_points_per_cell: 2
+    angle_resolution_deg: 0.5
+    free_space: true             # false = hanya sel terisi / tidak diketahui

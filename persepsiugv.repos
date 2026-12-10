@@ -1,0 +1,6 @@
+# vcstool: vcs import src < persepsiugv.repos  (lalu terapkan patches/usb_cam, lihat README.md)
+repositories:
+  usb_cam:
+    type: git
+    url: https://github.com/ros-drivers/usb_cam.git
+    version: cb2ae6bc0a312de629f84fef933fb3e07dac1ef8   # tag 0.8.1

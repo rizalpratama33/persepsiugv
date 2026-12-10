@@ -1,0 +1,31 @@
+# Driver Velodyne VLP-32C: velodyne_driver_node (paket ros-jazzy-velodyne 2.5.1).
+# Menerima paket UDP dari sensor -> velodyne_msgs/VelodyneScan (/lidar/velodyne_packets).
+# Nilai = VLP32C-velodyne_driver_node-params.yaml upstream, kecuali frame_id.
+/**/velodyne_driver_node:
+  ros__parameters:
+    # Setelan sensor UGV (VLP-32C-A, serial 13570204020562), dibaca dari web UI
+    # http://192.168.0.201/cgi/settings.json pada 2026-12-06:
+    #   IP sensor 192.168.0.201/24, tujuan data (host) 192.168.0.2 port 2368,
+    #   returns Strongest, FOV 0-359 deg, rpm 1200, GPS/PPS tidak ada.
+    # Sensor mengirim data unicast ke 192.168.0.2, sehingga antarmuka LiDAR komputer
+    # HARUS ber-IP 192.168.0.2/24 (profil NetworkManager "velodyne-lidar" di enp7s0).
+    # device_ip juga dipakai driver untuk menyaring paket berdasarkan alamat pengirim.
+    device_ip: "192.168.0.201"
+    port: 2368                 # port data UDP (web UI sensor: "Data Port")
+    model: "32C"
+    # Kecepatan putar; HARUS sama dengan "Motor RPM" di web UI sensor (driver memakai nilai
+    # ini untuk menentukan jumlah paket per scan). 1200 rpm = 20 scan/s, resolusi
+    # horizontal 0.4 deg; 600 rpm = 10 scan/s, 0.2 deg (titik 2x lebih rapat).
+    rpm: 1200.0
+    # frame_id cloud; = child LiDAR di b100_spatial_estimation/config/sensor_extrinsics.yaml.
+    frame_id: "lidar_link"
+    # false: stamp = jam komputer saat paket diterima. true hanya bila sensor tersinkron
+    # GPS/PPS dan jam komputer tersinkron ke sumber yang sama (stamp dari waktu GPS).
+    gps_time: false
+    time_offset: 0.0
+    # false: stamp scan = paket TERAKHIR (akhir putaran, ~100 ms setelah paket pertama).
+    timestamp_first_packet: false
+    enabled: true
+    read_once: false
+    read_fast: false
+    repeat_delay: 0.0

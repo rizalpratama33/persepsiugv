@@ -1,0 +1,98 @@
+# Konfigurasi link UGV -> GCS (b100_gcs_gateway). Dibaca SEMUA node gateway
+# (gcs_video per kamera, gcs_perception_bridge, gcs_status_bridge).
+# Kunci yang tidak dikenal DITOLAK saat start. Port harus sama dengan b100_gcs/config/gcs.yaml.
+# Tulis angka desimal dengan titik (20.0), bilangan bulat tanpa titik (1200).
+
+network:
+  # IP laptop GCS (unicast). Bisa di-override saat launch: gcs_host:=192.168.x.y
+  gcs_host: "127.0.0.1"
+  data_port: 5610                  # objek, peta, status, info stream (protokol B1GC)
+  max_datagram_bytes: 1200         # header 34 B + potongan payload; < MTU 1500
+  socket_sndbuf_bytes: 1048576
+
+video:
+  codec: "h264"                    # h264 | h265 (GCS harus memakai codec yang sama)
+  # auto = pertama yang tersedia: nvv4l2 (Jetson) -> nvcodec (GPU NVIDIA PC) -> x264 -> x265
+  encoder: "auto"
+  fps: 20.0                        # 15..30; laju keluaran per kamera (berdasarkan stamp;
+                                   # frame yang punya deteksi sendiri didahulukan)
+  bitrate_kbps: 2000               # per kamera
+  keyframe_interval: 20            # frame antar IDR = waktu maks GCS bergabung/pulih
+  max_width: 0                     # 0 = resolusi asli; mis. 960 untuk memperkecil
+  rtp_mtu: 1200
+  image_qos_depth: 2               # gambar: RELIABLE (gambar ~900 KB; BEST_EFFORT banyak hilang)
+  detections_qos_reliability: "best_effort"
+  detections_qos_depth: 5
+  # Overlay hanya dari DetectionArray ber-stamp SAMA dengan frame. Frame ditahan maks
+  # overlay_max_wait_s menunggu deteksinya; bila tidak ada, frame dikirim tanpa kotak.
+  overlay_max_wait_s: 0.25
+  detection_bypass_s: 2.0          # tanpa deteksi selama ini -> frame tidak ditahan
+  frame_queue_max: 15
+  confidence_source: "fine"        # fine = skor kelas | coarse = skor detektor person
+  info_period_s: 1.0
+  restart_backoff_s: 2.0
+
+# Empat stream kamera. Kamera dengan enabled: false tidak dijalankan launch.
+# Saat ini hanya cam1 yang ada di workspace (b100_bringup cam1_pipeline.launch.py).
+cameras:
+  - camera_id: "cam1"
+    enabled: true
+    image_topic: "/cam1/image_raw"         # atau /cam1/image_proc (stamp sama)
+    detections_topic: "/cam1/detections"
+    port: 5600
+  - camera_id: "cam2"
+    enabled: false
+    image_topic: "/cam2/image_raw"
+    detections_topic: "/cam2/detections"
+    port: 5601
+  - camera_id: "cam3"
+    enabled: false
+    image_topic: "/cam3/image_raw"
+    detections_topic: "/cam3/detections"
+    port: 5602
+  - camera_id: "cam4"
+    enabled: false
+    image_topic: "/cam4/image_raw"
+    detections_topic: "/cam4/detections"
+    port: 5603
+
+perception:
+  rate_hz: 5.0
+  spatial_topic: "/perception/spatial_objects"   # b100_interfaces/SpatialObjectArray
+  # Occupancy grid ke GCS. "" = TIDAK dikirim (sementara, permintaan 2026-12-10: peta 2D
+  # di GCS hanya posisi objek) dan node local_grid tidak dijalankan. Untuk mengaktifkan
+  # lagi: "/perception/local_map", lalu display.occupancy_grid: true di gcs.yaml laptop.
+  map_topic: ""                                  # nav_msgs/OccupancyGrid (base_link)
+  qos_reliability: "best_effort"
+  qos_depth: 1
+  detection_cache: 30              # DetectionArray terakhir per kamera, untuk join stamp
+  object_timeout_s: 0.6            # data lebih tua tidak dikirim
+  map_timeout_s: 1.0
+  # Rintangan di koridor depan (obstacle_detection/obstacle_ahead, sensor_msgs/Range) ->
+  # MSG_OBSTACLE 5 Hz. GCS hanya menampilkannya di log data. "" = tidak dikirim.
+  obstacle_topic: "/perception/obstacle_ahead/range"
+  obstacle_timeout_s: 0.6          # tanpa Range selama ini -> STALE (node obstacle mati?)
+  confidence_source: "fine"        # samakan dengan video.confidence_source
+  base_frame: "base_link"
+  zlib_level: 6
+
+status:
+  rate_hz: 1.0
+  # Belum ada node yang menerbitkan mode dan baterai di workspace: sampai ada, GCS
+  # menampilkan "tidak diketahui" (tidak pernah default manual / 100 %).
+  mode_topic: "/ugv/mode"          # std_msgs/UInt8: 0 manual, 1 auto, 2 estop
+  mode_timeout_s: 3.0
+  battery_topic: "/ugv/battery"    # sensor_msgs/BatteryState (percentage 0..1)
+  battery_timeout_s: 5.0
+  qos_reliability: "reliable"
+  qos_depth: 10
+  # Sensor dianggap OK bila topic-nya diterima dalam timeout_s.
+  sensors:
+    - name: "cam1"
+      topic: "/cam1/camera_info"
+      type: "sensor_msgs/msg/CameraInfo"
+      timeout_s: 1.0
+    - name: "lidar"
+      topic: "/lidar/points"
+      type: "sensor_msgs/msg/PointCloud2"
+      timeout_s: 1.0

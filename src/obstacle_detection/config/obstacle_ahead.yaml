@@ -1,0 +1,68 @@
+# Parameter node obstacle_ahead (deteksi rintangan di koridor depan UGV, BASELINE).
+# "/**/obstacle_ahead" berlaku di namespace mana pun.
+# Kunci yang tidak dikenal DITOLAK saat start (node berhenti dengan pesan), agar salah
+# ketik tidak diam-diam memakai default. Tulis angka desimal dengan titik (2.0, 12.0),
+# bilangan bulat tanpa titik (3). Nilai di bawah BELUM dituning (perlu uji pada rosbag
+# LiDAR UGV yang sebenarnya).
+/**/obstacle_ahead:
+  ros__parameters:
+    # Masukan: point cloud NON-GROUND dari lidar_preprocessing (frame LiDAR).
+    input_topic: "/lidar/points"
+    input_qos_reliability: "reliable"     # "reliable" | "best_effort" (samakan publisher)
+    input_qos_depth: 2
+
+    # Frame bodi UGV (REP-103: X depan, Y kiri, Z atas). Koridor didefinisikan di frame
+    # ini. Butuh TF base_frame <- frame cloud (ekstrinsik LiDAR, mis. dari
+    # b100_spatial_estimation/config/sensor_extrinsics.yaml). Bila TF tidak ada, scan
+    # dibuang dan status NO_DATA diterbitkan.
+    base_frame: "base_link"
+    tf_timeout_s: 0.05
+
+    # Keluaran (tipe standar ROS):
+    #   status_topic  std_msgs/UInt8      0 = CLEAR (koridor bersih), 1 = OBSTACLE,
+    #                                     2 = NO_DATA (tidak ada data valid -> JANGAN
+    #                                     dianggap aman)
+    #   range_topic   sensor_msgs/Range   range = x rintangan terdekat (m, dari origin
+    #                                     base_frame); +Inf = bersih; NaN = NO_DATA
+    #   markers_topic MarkerArray         koridor (hijau/merah/kuning) + kotak rintangan
+    status_topic: "/perception/obstacle_ahead/status"
+    range_topic: "/perception/obstacle_ahead/range"
+    markers_topic: "/perception/obstacle_ahead/markers"
+    publish_corridor_points: false        # true = terbitkan titik di dalam koridor (debug)
+    points_topic: "/perception/obstacle_ahead/points"
+
+    # Watchdog: bila tidak ada scan yang berhasil diproses selama stale_timeout_s, NO_DATA
+    # diterbitkan setiap watchdog_period_s. VLP-32C 20 Hz -> satu scan tiap 50 ms.
+    stale_timeout_s: 0.5
+    watchdog_period_s: 0.1
+    stats_period_s: 10.0
+
+    # ---------------------------------------------------------------- Koridor depan
+    # Kotak di base_frame: front_offset_m <= x <= max_distance_m,
+    # |y| <= ugv_width_m / 2 + lateral_margin_m.
+    corridor:
+      ugv_width_m: 2.0            # lebar UGV (asumsi, belum hasil ukur)
+      lateral_margin_m: 0.0       # tambahan aman per sisi (m); 0 = tepat selebar UGV
+      # Jarak origin base_frame ke ujung depan UGV. Titik di belakangnya bukan "di depan".
+      # Placeholder = self_filter.x_max_m lidar_preprocessing (0.6).
+      front_offset_m: 0.6
+      # Batas tabrakan: rintangan sejauh <= nilai ini (x dari ORIGIN base_frame, bukan
+      # dari bemper) dianggap menghalangi. Untuk mengukur dari bemper, isi
+      # 12.0 + front_offset_m.
+      max_distance_m: 12.0
+      # Batas tinggi z di base_frame. Saat ini base_link = lidar_link (ekstrinsik
+      # identitas), jadi z = 0 adalah tinggi LiDAR. Aktifkan setelah tinggi UGV dan posisi
+      # base_link diukur: max_z_m = atap UGV + ruang bebas (benda menggantung lebih
+      # tinggi diabaikan), min_z_m = sedikit di bawah tanah.
+      use_height_limits: false
+      min_z_m: -2.0
+      max_z_m: 1.0
+      dimensions_placeholder: true  # true = dimensi BELUM hasil ukur (peringatan saat start)
+
+    # ---------------------------------------------------------------- Clustering
+    # Titik koridor dikelompokkan pada grid XY; sel terisi yang bersentuhan (8 tetangga)
+    # = satu rintangan. Rintangan dengan < min_points titik dibuang sebagai derau.
+    # VLP-32C 20 Hz: jarak antar-kolom ~0.4 deg -> ~8 cm pada 12 m.
+    cluster:
+      cell_size_m: 0.2
+      min_points: 3

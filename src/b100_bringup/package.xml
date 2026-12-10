@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>b100_bringup</name>
+  <version>0.0.0</version>
+  <description>
+    Launch gabungan sistem persepsi B100. Kamera (cam1_pipeline.launch.py): b100_camera
+    (akuisisi) -> camera_preprocessing -> object_classification (deteksi + klasifikasi).
+    LiDAR (lidar_pipeline.launch.py): Velodyne VLP-32C -> lidar_acquisition ->
+    lidar_preprocessing. Tanpa node sendiri.
+  </description>
+  <maintainer email="beliau@todo.todo">beliau</maintainer>
+  <license>TODO: License declaration</license>
+
+  <exec_depend>b100_camera</exec_depend>
+  <exec_depend>camera_preprocessing</exec_depend>
+  <exec_depend>object_classification</exec_depend>
+  <exec_depend>lidar_acquisition</exec_depend>
+  <exec_depend>lidar_preprocessing</exec_depend>
+  <exec_depend>b100_spatial_estimation</exec_depend>
+  <exec_depend>obstacle_detection</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>python3-yaml</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

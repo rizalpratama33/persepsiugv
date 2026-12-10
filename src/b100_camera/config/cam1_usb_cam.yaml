@@ -1,0 +1,65 @@
+# Parameter usb_cam untuk kamera /cam1: LUMINOUS C50 (USB 1d6c:0103).
+#
+# Key "/**" agar file ini cocok dengan node apa pun, termasuk saat dijalankan
+# di namespace /cam1 (key "usb_cam:" saja TIDAK cocok dengan /cam1/usb_cam).
+#
+# Format yang didukung kamera (v4l2-ctl --list-formats-ext):
+#   MJPG : 320x240 .. 2560x1440; 60 fps s.d. 1920x1080, 2560x1440 @ 30 fps
+#   YUYV : 640x480 @ 60 fps; resolusi lebih besar hanya 5-20 fps
+#   H264/HEVC : ada, tetapi usb_cam 0.8.1 tidak bisa mengubahnya ke rgb8
+#
+# pixel_format yang menghasilkan encoding rgb8:
+#   mjpeg2rgb -> decode MJPG ke rgb8 (dipakai di sini; hemat bandwidth USB)
+#   yuyv2rgb  -> konversi YUYV ke rgb8 (praktis hanya 640x480)
+# JANGAN pakai "yuyv"/"uyvy" (output yuv422_yuy2, tampil ungu jika dibaca
+# sebagai RGB) atau "uyvy2rgb" (urutan chroma salah untuk kamera YUYV).
+/**:
+  ros__parameters:
+    # /dev/video0 = node capture; /dev/video1 = node metadata (tanpa format).
+    # Catatan: usb_cam 0.8.1 TIDAK bisa memakai /dev/v4l/by-id/... atau
+    # /dev/v4l/by-path/... (symlink relatif "../../video0" dibaca menjadi
+    # "/dev/../../video0" -> "not a valid V4L2 device"). Untuk nama stabil
+    # saat multi-kamera, pakai udev rule SYMLINK+="cam1" lalu isi "/dev/cam1".
+    video_device: "/dev/video0"
+    pixel_format: "mjpeg2rgb"
+    # HARUS sama dengan subsampling chroma MJPEG kamera. C50 = 4:2:0
+    # (sampling Y 2x2) -> YUV420P. Jika salah (mis. YUV422P), usb_cam
+    # segfault (exit -11) atau warna jadi ungu/hijau.
+    # Kamera Jieli lama = 4:2:2 (sampling Y 2x1) -> YUV422P.
+    av_device_format: "YUV420P"
+    image_width: 640
+    image_height: 480
+    framerate: 30.0    # C50 juga mendukung 60.0 di 640x480 (MJPG)
+    io_method: "mmap"
+
+    camera_name: "cam1"
+    frame_id: "cam1_optical_frame"
+    # Kosong = file:///home/<user>/.ros/camera_info/cam1.yaml
+    # (dibuat otomatis saat kalibrasi dengan camera_calibration lalu "Commit").
+    camera_info_url: ""
+
+    # Nilai default pabrik C50 (v4l2-ctl --list-ctrls). Rentang tiap kamera
+    # berbeda: JANGAN salin angka ini ke kamera lain tanpa cek --list-ctrls.
+    # Default usb_cam (brightness 50) membuat C50 terlalu gelap.
+    # Isi -1 untuk membiarkan nilai yang sedang aktif di kamera.
+    brightness: 128    # 0..255
+    contrast: 128      # 0..255
+    saturation: 128    # 0..255
+    sharpness: 128     # 0..255
+    gain: -1           # 0..100, biarkan (default 0)
+    # Kamera lama (Jieli "USB Camer", 4c4a:4a55) memakai:
+    #   brightness 0 (-127..127), contrast 256, saturation 256 (0..511),
+    #   sharpness 128 (0..256)
+
+    # usb_cam 0.8.1 memakai nama kontrol lama (white_balance_temperature_auto,
+    # exposure_auto, focus_auto) yang tidak ada di kernel ini, jadi tiga opsi
+    # ini hanya mencetak "unknown control ..." dan tidak berpengaruh.
+    # C50 sudah default auto white balance, auto exposure, dan autofocus
+    # kontinu (white_balance_automatic, auto_exposure,
+    # focus_automatic_continuous).
+    auto_white_balance: true
+    white_balance: 4000
+    autoexposure: true
+    exposure: 100
+    autofocus: false
+    focus: -1

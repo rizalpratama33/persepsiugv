@@ -1,0 +1,44 @@
+# ======================================================================================
+#  KALIBRASI DUMMY - BUKAN HASIL KALIBRASI. Dibuat 2026-12-06 atas permintaan user agar
+#  rantai kamera -> spatial estimation bisa berjalan sementara sebelum kalibrasi.
+#  Posisi/jarak objek yang dihitung dengan file ini TIDAK BOLEH dipakai sebagai hasil.
+# ======================================================================================
+# Model pinhole nominal untuk gambar 640x480, berlaku untuk kamera apa pun (C50 atau
+# webcam 32e6:9221) karena tidak diturunkan dari kamera tertentu:
+#   asumsi HFOV 70 deg  -> fx = 320 / tan(35 deg) = 457.0 px, fy = fx (piksel persegi),
+#                          VFOV = 2 * atan(240 / 457) = 55.4 deg
+#   titik utama di tengah gambar (cx = 319.5, cy = 239.5), tanpa distorsi (D = 0).
+# Galat yang diharapkan: arah objek bisa meleset beberapa derajat (FOV sebenarnya belum
+# diketahui) dan distorsi lensa diabaikan.
+#
+# Dipakai HANYA bila dipilih eksplisit:
+#   ros2 launch b100_bringup cam1_pipeline.launch.py calibration:=dummy
+# Kalibrasi sungguhan (camera_calibration -> COMMIT) tersimpan di
+# ~/.ros/camera_info/cam1.yaml dan dipakai otomatis bila calibration tidak diisi.
+# Format: camera_calibration_parsers (dibaca camera_info_manager milik usb_cam).
+image_width: 640
+image_height: 480
+camera_name: cam1
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [457.0, 0.0, 319.5,
+         0.0, 457.0, 239.5,
+         0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.0, 0.0, 0.0, 0.0, 0.0]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1.0, 0.0, 0.0,
+         0.0, 1.0, 0.0,
+         0.0, 0.0, 1.0]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [457.0, 0.0, 319.5, 0.0,
+         0.0, 457.0, 239.5, 0.0,
+         0.0, 0.0, 1.0, 0.0]
